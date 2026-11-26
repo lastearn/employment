@@ -110,9 +110,15 @@ mark{background:var(--warn2);color:inherit;border-radius:3px}
 details.mod{margin-bottom:4px}
 details.mod>summary{list-style:none;cursor:pointer}
 details.mod>summary::-webkit-details-marker{display:none}
+
+#splash{position:fixed;inset:0;z-index:999;background:linear-gradient(160deg,#2a1433,#6d2a85 60%,#d6457a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .35s}
+#splash img{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:24px;box-shadow:0 18px 50px rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.85)}
+#splash button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:14px;padding:14px 34px;background:#fff;color:#6d2a85;cursor:pointer}
+#splash.hide{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<div id="splash"><img src="photo.jpg" alt=""><button onclick="var e=document.getElementById('splash');e.classList.add('hide');setTimeout(function(){e.remove()},400)">Войти</button></div>
 <div class="wrap" id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
