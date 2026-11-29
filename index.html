@@ -19,7 +19,8 @@ main{max-width:720px;margin:0 auto;padding:16px 16px 110px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
 nav button{flex:1;min-width:0;background:none;border:0;color:var(--mut);font:700 11px Manrope,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0;cursor:pointer}
 nav button span{font-size:20px;filter:grayscale(1);opacity:.7}
-nav button.on{color:var(--acc)}nav button.on span{filter:none;opacity:1}
+nav button.on{color:var(--acc)}.hubc{display:flex;gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px;cursor:pointer;color:var(--ink);text-decoration:none}.hubc .e{font-size:40px}.hubc b{font-size:19px;display:block}.hubc span{font-size:13px;color:var(--mut)}.hubc em{font-style:normal;font-weight:800;color:var(--acc);white-space:nowrap}.hubc:active{transform:scale(.98)}
+nav button.on span{filter:none;opacity:1}
 h2{font-size:22px;margin:6px 0 10px;letter-spacing:-.02em}h3{font-size:16px;margin:22px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
 .center{text-align:center}.mut{color:var(--mut)}.small{font-size:13px}
@@ -104,7 +105,7 @@ select{font:600 15px Manrope;width:100%;padding:12px;border-radius:12px;border:1
 </style>
 </head>
 <body>
-<header><h1>Employment<small>Финансовый университет · Управление персоналом</small></h1><div style="display:flex;gap:8px;align-items:center"><span class="small mut" id="cloud" title="Синхронизация">⏳</span><span class="pill" id="pill">0%</span></div></header>
+<header><h1 data-a="go" data-v="hub" style="cursor:pointer">Employment<small>Финансовый университет · Управление персоналом</small></h1><div style="display:flex;gap:8px;align-items:center"><span class="small mut" id="cloud" title="Синхронизация">⏳</span><span class="pill" id="pill">0%</span></div></header>
 <main id="main"></main>
 <nav id="nav">
 <button data-a="go" data-v="home" class="on"><span>🏠</span>Главная</button>
@@ -1219,7 +1220,16 @@ function mockTest(){LV='m';DPOOL=null;const ws=shuffle(W).slice(0,10);const vq=w
 function gramTest(){LV='m';runQuiz('Грамматика в HR',gramQs(shuffle(GRAM)),{back:'session',restart:gramTest,key:'gram',requeue:false})}
 ACT.tkrand=()=>ticketView(1+Math.random()*NT|0);ACT.ticket=v=>ticketView(v);ACT.topic=v=>topicView(v);ACT.topq=v=>topicQuiz(v);ACT.tlv=v=>{const[a,b]=v.split('|');topicView(a,+b)};ACT.mock=mockTest;ACT.gram=gramTest;
 
-updPill();go('home');
+
+/* ---------- стартовый экран: два раздела ---------- */
+VIEWS.hub=()=>{$('#nav').style.display='none';let sp={};try{sp=JSON.parse(localStorage.getItem('speak-trainer'))||{}}catch(e){}
+ const LV=[[0,'B1 low'],[300,'B1'],[900,'B1+'],[1800,'B2 low'],[3000,'B2'],[4500,'B2+']];let ln='B1 low';LV.forEach(l=>{if((sp.xp||0)>=l[0])ln=l[1]});
+ main.innerHTML=`<h2 style="margin-top:10px">Что учим сегодня?</h2>
+ <div class="hubc" data-a="go" data-v="home"><div class="e">💼</div><div style="flex:1"><b>Employment</b><span>Лексика по учебнику, уроки, тексты, подготовка к сессии</span><div class="bar" style="margin-top:8px"><i style="width:${pctAll()}%"></i></div></div><em>${pctAll()}%</em></div>
+ <a class="hubc" href="speak/"><div class="e">🗣️</div><div style="flex:1"><b>English <span style="color:var(--acc)">(B1–B2)</span></b><span>Разговорный английский: отвечаешь голосом, диалоги, свой уровень</span><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,Math.round((sp.xp||0)/3000*100))}%"></i></div></div><em>${ln}</em></a>
+ <p class="small mut center" style="margin-top:14px">Прогресс у разделов отдельный. Вернуться сюда — нажми на заголовок вверху.</p>`};
+
+updPill();go('hub');
 
 /* ---------- админка (только владелец) ---------- */
 function adminNav(){const nav=$('#nav');let b=nav.querySelector('[data-v="admin"]');if(isAdmin()&&!b)nav.insertAdjacentHTML('beforeend','<button data-a="go" data-v="admin"><span>🛡️</span>Админ</button>');if(!isAdmin()&&b)b.remove()}
@@ -1256,7 +1266,7 @@ function applyRemote(d){try{const r=JSON.parse(d.state);if(!r||typeof r!=='objec
 const isGuest=()=>{try{return localStorage.getItem('emp-guest')==='1'}catch(e){return false}};
 VIEWS.login=()=>{$('#nav').style.display='none';main.innerHTML=`<div class="card center" style="padding:30px 20px;margin-top:30px"><div style="font-size:54px">💼</div><h2>Employment</h2><p class="mut">Тренажёр лексики по теме Employment.<br>Уроки, игры, тесты и повторение по расписанию.</p><button class="btn wide" data-a="login" style="display:flex;align-items:center;justify-content:center;gap:10px"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button><p class="small mut">Прогресс будет сохраняться в аккаунте — на телефоне и на ПК одинаковый. Владелец сайта видит общую статистику занятий (имя, почту и прогресс).</p><button class="link" data-a="guest">Продолжить без входа</button></div>`};
 ACT.login=()=>{if(!AUTH)return toast('Вход пока не настроен');AUTH.signInWithPopup(PROV).catch(e=>{const c=e&&e.code||'';if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c))AUTH.signInWithRedirect(PROV);else if(!/popup-closed|cancelled-popup/.test(c))toast('Не получилось войти: '+(e.message||c))})};
-ACT.guest=()=>{try{localStorage.setItem('emp-guest','1')}catch(e){}$('#nav').style.display='';go('home')};
+ACT.guest=()=>{try{localStorage.setItem('emp-guest','1')}catch(e){}go('hub')};
 ACT.logout=()=>{if(AUTH)AUTH.signOut()};
 const _home=VIEWS.home;VIEWS.home=()=>{$('#nav').style.display='';_home();main.insertAdjacentHTML('beforeend',USER?`<div class="card small" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>👤 ${esc(USER.displayName||USER.email||'Аккаунт')}<br><span class="mut">${esc(USER.email||'')}</span></span><button class="btn ghost" data-a="logout">Выйти</button></div>`:AUTH?`<div class="card small" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Ты не вошёл — прогресс только на этом устройстве.</span><button class="btn" data-a="login">Войти</button></div>`:'')};
 (function initFirebase(){
@@ -1276,7 +1286,7 @@ const _home=VIEWS.home;VIEWS.home=()=>{$('#nav').style.display='';_home();main.i
    if(d&&d.t>(S.t||0))applyRemote(d);else if(!d||(S.t||0)>d.t)push();else cloud('☁️','Прогресс сохранён в аккаунте');
    UNSUB=ref.onSnapshot(s=>{const x=s.data();if(x&&!s.metadata.hasPendingWrites&&x.t>(S.t||0))applyRemote(x)},()=>{});
   }catch(e){cloud('⚠️','Не удалось подключиться к облаку: '+(e.code||''))}
-  if(VIEW==='login'||first)go(VIEW==='login'?'home':VIEW);first=false;
+  if(VIEW==='login'||first)go(VIEW==='login'?'hub':VIEW);first=false;
  });
 })();
 </script>
