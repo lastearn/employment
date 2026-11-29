@@ -236,7 +236,7 @@ const STRAT=[["Answer → Reason → Example","Ответ → Причина →
 /* ================== English B1–B2 · Speaking ================== */
 const firebaseConfig={apiKey:"AIzaSyC65h5cJ-z5Igis9dJiXtMDWtDBKla-qVQ",authDomain:"employment-trainer.firebaseapp.com",projectId:"employment-trainer",storageBucket:"employment-trainer.firebasestorage.app",messagingSenderId:"495467669562",appId:"1:495467669562:web:1c8cd29835034575eeed03"};
 const KEY='speak-trainer';
-const DEF=()=>({xp:0,u:{},words:0,ans:0,days:{},streak:{d:'',n:0},goal:30,t:0});
+const DEF=()=>({xp:0,u:{},v:{},vw:{},words:0,ans:0,days:{},streak:{d:'',n:0},goal:30,t:0});
 let ST=DEF();try{const s=JSON.parse(localStorage.getItem(KEY));if(s)ST=Object.assign(DEF(),s)}catch(e){}
 const $=s=>document.querySelector(s),main=$('#main');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -299,12 +299,13 @@ function finish(U,k,p,extra=''){rec(U.id,k,p);addXP(p/4+5);const g=p>=86?['От�
  main.innerHTML=`<div class="card center" style="padding:24px">${ring(p,130)}<h2 class="${g[1]}" style="margin-top:12px">${g[0]}</h2><div class="mut">${U.e} ${esc(U.t)} · ${ACTS.find(a=>a[0]===k)[2]}</div></div>${extra}<div class="row"><button class="btn" data-a="act" data-v="${U.id}|${k}">Ещё раз</button><button class="btn ghost" data-a="unit" data-v="${U.id}">К теме</button></div>`;window.scrollTo(0,0)}
 /* ---------- экраны ---------- */
 const VIEWS={};let VIEW='home';
-function go(v){VIEW=v;try{REC&&REC.stop()}catch(e){}if(v.startsWith('unit:'))return unitView(v.slice(5));(VIEWS[v]||VIEWS.home)();window.scrollTo(0,0)}
+function go(v){VIEW=v;try{REC&&REC.stop()}catch(e){}if(v.startsWith('unit:'))return unitView(v.slice(5));if(v.startsWith('vset:'))return vsetView(v.slice(5));(VIEWS[v]||VIEWS.home)();window.scrollTo(0,0)}
 VIEWS.home=()=>{const L=lvl(),t=today();const rec_=UNITS.find(U=>upct(U)<70)||UNITS[0];
  main.innerHTML=`<div class="card lvcard"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="small mut">Твой уровень</div><div class="big">${L.name}</div></div><div class="right small"><b>${ST.xp} XP</b><br><span class="mut">${L.next?'до '+L.next+': '+L.need:'максимум 🏆'}</span></div></div><div class="bar" style="margin-top:10px"><i style="width:${L.p}%"></i></div>
  <div class="ladder">${LEVELS.map((l,k)=>`<span class="${k<=L.i?'on':''}">${l[1]}</span>`).join('')}</div></div>
  <div class="ggrid stats"><div class="card center"><b>🔥 ${ST.streak.d===day(Date.now())||ST.streak.d===day(Date.now()-864e5)?ST.streak.n:0}</b><span>дней подряд</span></div><div class="card center"><b>🎯 ${t}/${ST.goal}</b><span>XP сегодня</span></div><div class="card center"><b>🗣 ${ST.words}</b><span>слов сказано</span></div><div class="card center"><b>💬 ${ST.ans}</b><span>ответов</span></div></div>
  <button class="btn wide big2" data-a="unit" data-v="${rec_.id}">▶ Продолжить: ${rec_.e} ${esc(rec_.t)}</button>
+ <div class="wi vocc" data-a="go" data-v="vocab" style="margin-top:10px;border:1.5px solid var(--acc)"><div><b>📚 Слова B1–B2</b><span>Выучено ${vlearned()} из ${VALL.length}${VSETS.some(vdue)?' · <b style="color:var(--bad)">есть слова на повторение</b>':''}</span></div><span class="badge b-new">Учить</span></div>
  <button class="btn ghost wide" data-a="go" data-v="free">🎙 Свободный разговор — случайные вопросы</button>
  ${['B1','B1+','B2'].map(lv=>`<h3>${lv==='B1'?'🟢 B1 — база':lv==='B1+'?'🟡 B1+ — уверенный':'🔴 B2 — продвинутый'}</h3><div class="wl">${UNITS.filter(U=>U.lv===lv).map(U=>{const p=upct(U);return`<div class="wi" data-a="unit" data-v="${U.id}"><div><b>${U.e} ${esc(U.t)}</b><span>${esc(U.ru)}</span></div><span class="badge ${p>=80?'b-ok':p?'b-learn':'b-new'}">${p?p+'%':'Новая'}</span></div>`}).join('')}</div>`).join('')}
  <h3>🧠 Как говорить дольше и увереннее</h3><div class="card">${STRAT.map(s=>`<div class="wi" data-say="${esc(s[0])}" style="margin-bottom:6px"><div><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div><span>🔊</span></div>`).join('')}</div>
@@ -359,8 +360,578 @@ VIEWS.free=()=>{const all=UNITS.flatMap(U=>U.q.map(q=>({q,U})));let cur=pick(all
   $('#skip').onclick=()=>{cur=pick(all);draw()};
   bindMic('mf',v=>{clearInterval(tm);const r=scoreAnswer(v,cur.q,cur.U);ST.words+=r.n;ST.ans++;addXP(r.n/4+r.p/10);
    $('#fb').innerHTML=`<div class="card"><div style="display:flex;gap:14px;align-items:center">${ring(r.p,80)}<div class="small">📏 ${r.n} слов · 🔗 ${r.links.length} связок</div></div></div><div class="card"><div class="hint">Как ответил бы B2</div><p data-say="${esc(cur.q.b2)}" style="cursor:pointer;margin:0">🔊 ${esc(cur.q.b2)}</p></div><button class="btn wide" id="nx">Следующий вопрос →</button>`;$('#nx').onclick=()=>{cur=pick(all);draw()}})};draw()};
+const VRAW=`#b1pers|B1|👤 Характер
+friendly|дружелюбный|She's very {friendly} and talks to everyone.
+shy|застенчивый|He was too {shy} to ask her name.
+confident|уверенный в себе|You need to be {confident} at an interview.
+honest|честный|To be {honest}, I didn't like the film.
+lazy|ленивый|I feel {lazy} on Sunday mornings.
+hard-working|трудолюбивый|She is the most {hard-working} student in our group.
+polite|вежливый|It's {polite} to say thank you.
+rude|грубый|The waiter was really {rude} to us.
+patient|терпеливый|Teachers have to be very {patient}.
+generous|щедрый|He's {generous} — he always pays for coffee.
+selfish|эгоистичный|Don't be {selfish}, share with your sister.
+reliable|надёжный|I need a {reliable} person for this job.
+#b1feel|B1|😊 Чувства
+proud|гордый|My parents are {proud} of me.
+upset|расстроенный|She was {upset} about the exam results.
+worried|обеспокоенный|I'm {worried} about tomorrow's test.
+nervous|нервный, волнующийся|I always get {nervous} before exams.
+relaxed|расслабленный|I feel {relaxed} after a hot shower.
+embarrassed|смущённый|I was so {embarrassed} when I fell.
+disappointed|разочарованный|We were {disappointed} with the hotel.
+surprised|удивлённый|I was {surprised} to see him there.
+bored|скучающий|I'm {bored} — let's go out.
+excited|взволнованный (радостно)|I'm really {excited} about the trip.
+jealous|ревнивый, завидующий|He's {jealous} of his brother's success.
+lonely|одинокий|She felt {lonely} in the new city.
+#b1home|B1|🏠 Дом
+flat|квартира|I live in a small {flat} near the metro.
+neighbour|сосед|Our {neighbour} plays loud music at night.
+rent|арендная плата; снимать|The {rent} is too high in the centre.
+furniture|мебель|We need to buy some new {furniture}.
+noisy|шумный|The street is very {noisy} at night.
+cosy|уютный|Their kitchen is small but {cosy}.
+tidy|опрятный; убирать|Please keep your room {tidy}.
+mess|беспорядок|Sorry about the {mess} — I'm moving.
+washing machine|стиральная машина|The {washing machine} is broken again.
+move house|переезжать|We're going to {move house} in May.
+own|собственный; владеть|I'd love to have my {own} room.
+share|делить, жить вместе|I {share} a flat with two friends.
+#b1city|B1|🏙️ Город
+crowded|переполненный|The metro is {crowded} in the morning.
+traffic|движение, трафик|There's always heavy {traffic} on Mondays.
+pedestrian|пешеход|This street is only for {pedestrians}.
+suburbs|пригород|They live in the {suburbs} of Moscow.
+sights|достопримечательности|We saw all the main {sights} in one day.
+square|площадь|Let's meet in the main {square}.
+corner|угол|The café is on the {corner} of the street.
+opposite|напротив|The bank is {opposite} the station.
+nearby|поблизости|Is there a pharmacy {nearby}?
+local|местный|We ate at a {local} restaurant.
+direction|направление|Excuse me, which {direction} is the river?
+get lost|заблудиться|We {got lost} in the old town.
+#b1trav|B1|🚆 Транспорт и поездки
+journey|поездка, путь|The {journey} takes about three hours.
+trip|поездка (короткая)|We went on a {trip} to Kazan.
+luggage|багаж|How much {luggage} can I take?
+departure|отправление|The {departure} time is 6:40.
+arrival|прибытие|Check the {arrival} board for our flight.
+delay|задержка; задерживать|There was a two-hour {delay}.
+miss|опоздать на, пропустить|Hurry up or we'll {miss} the train.
+book|бронировать|I {booked} a hotel online.
+passport|паспорт|Don't forget your {passport}!
+abroad|за границей|Have you ever lived {abroad}?
+accommodation|жильё (на время)|{Accommodation} in Sochi is expensive in summer.
+souvenir|сувенир|I bought a {souvenir} for my mum.
+#b1food|B1|🍳 Еда и готовка
+ingredients|ингредиенты|Mix all the {ingredients} together.
+recipe|рецепт|Can you give me the {recipe}?
+boil|варить, кипятить|{Boil} the pasta for ten minutes.
+fry|жарить|I {fry} eggs every morning.
+bake|печь|My grandma {bakes} amazing pies.
+raw|сырой|You can eat this fish {raw}.
+tasty|вкусный|The soup was really {tasty}.
+spicy|острый|I don't like {spicy} food.
+dish|блюдо|Pelmeni is my favourite {dish}.
+portion|порция|The {portions} here are huge.
+vegetarian|вегетарианец|She's been a {vegetarian} for years.
+snack|перекус|I usually have a {snack} at 4 pm.
+#b1health|B1|🩺 Здоровье
+healthy|здоровый, полезный|Try to eat more {healthy} food.
+pain|боль|I have a {pain} in my back.
+hurt|болеть, ранить|My leg {hurts} after the run.
+injury|травма|He can't play because of an {injury}.
+medicine|лекарство|Take this {medicine} twice a day.
+cough|кашель|I've had a bad {cough} for a week.
+temperature|температура|You have a high {temperature}.
+appointment|запись (к врачу)|I have a doctor's {appointment} at ten.
+recover|выздоравливать|It took me a month to {recover}.
+exercise|упражнения, тренировки|Regular {exercise} is good for you.
+diet|питание, диета|A balanced {diet} is important.
+stressed|в стрессе|I feel {stressed} before exams.
+#b1shop|B1|🛒 Покупки и деньги
+price|цена|The {price} has gone up again.
+discount|скидка|Students get a 10% {discount}.
+receipt|чек|Keep the {receipt} in case you want to return it.
+refund|возврат денег|I asked for a {refund}.
+afford|позволить себе|I can't {afford} a new car.
+spend|тратить|How much do you {spend} on food?
+save|копить, экономить|I'm {saving} for a new laptop.
+borrow|брать в долг|Can I {borrow} 500 roubles?
+lend|давать в долг|Can you {lend} me your charger?
+cash|наличные|Do you pay by card or in {cash}?
+expensive|дорогой|London is very {expensive}.
+cheap|дешёвый|This café is {cheap} and good.
+#b1work|B1|💼 Работа
+job|работа (должность)|She has a new {job} in a bank.
+salary|зарплата|He earns a good {salary}.
+colleague|коллега|My {colleagues} are very friendly.
+boss|начальник|My {boss} is very strict.
+interview|собеседование|I have a job {interview} tomorrow.
+experience|опыт|Do you have any work {experience}?
+skill|навык|Communication is an important {skill}.
+part-time|неполный рабочий день|I work {part-time} at a café.
+earn|зарабатывать|How much do you {earn}?
+career|карьера|She wants a {career} in finance.
+deadline|срок сдачи|The {deadline} is on Friday.
+quit|уволиться, бросить|He {quit} his job last month.
+#b1edu|B1|🎓 Учёба
+subject|предмет|Maths is my favourite {subject}.
+lecture|лекция|The {lecture} starts at nine.
+mark|оценка|I got a good {mark} in English.
+pass|сдать (экзамен)|I hope I {pass} the exam.
+fail|завалить|He {failed} his driving test.
+revise|повторять (к экзамену)|I need to {revise} for the test.
+degree|степень (высшее образование)|She has a {degree} in economics.
+knowledge|знания|His {knowledge} of history is amazing.
+improve|улучшать|I want to {improve} my English.
+practise|практиковаться|You should {practise} speaking every day.
+attend|посещать|You must {attend} all lectures.
+mistake|ошибка|Everyone makes {mistakes}.
+#b1free|B1|🎨 Свободное время
+hobby|хобби|My {hobby} is photography.
+join|вступить, присоединиться|I want to {join} a football club.
+member|член, участник|He's a {member} of the chess club.
+compete|соревноваться|She {competes} in swimming races.
+win|выигрывать|Our team {won} the match.
+lose|проигрывать|We {lost} 2–1.
+concert|концерт|We went to a rock {concert}.
+exhibition|выставка|There's a new art {exhibition} in the museum.
+relax|отдыхать, расслабляться|I like to {relax} with a book.
+enjoy|наслаждаться|Did you {enjoy} the party?
+spare time|свободное время|What do you do in your {spare time}?
+fan|фанат|I'm a big {fan} of this band.
+#b1media|B1|📱 Медиа и технологии
+download|скачивать|You can {download} the app for free.
+upload|загружать (в сеть)|She {uploaded} the photos to Instagram.
+device|устройство|Turn off all {devices} during the exam.
+password|пароль|Never share your {password}.
+screen|экран|My phone {screen} is broken.
+battery|батарея|My {battery} is almost dead.
+search|искать; поиск|I {searched} for the answer online.
+post|публиковать; пост|He {posts} videos every day.
+follower|подписчик|She has a million {followers}.
+advert|реклама (объявление)|I saw an {advert} for a new phone.
+news|новости|Did you hear the {news}?
+channel|канал|Subscribe to my {channel}!
+#b1nature|B1|🌦️ Природа и погода
+weather|погода|The {weather} is lovely today.
+forecast|прогноз|The {forecast} says it'll rain.
+humid|влажный (о погоде)|It's hot and {humid} in July.
+foggy|туманный|It was too {foggy} to drive.
+freezing|очень холодно|It's {freezing} outside!
+storm|шторм, гроза|The {storm} broke many trees.
+environment|окружающая среда|We must protect the {environment}.
+pollution|загрязнение|Air {pollution} is a big problem.
+recycle|перерабатывать|We {recycle} paper and plastic.
+wildlife|дикая природа|The park is full of {wildlife}.
+countryside|сельская местность|I love walking in the {countryside}.
+coast|побережье|They have a house on the {coast}.
+#b1verbs1|B1|⚡ Важные глаголы 1
+achieve|достигать|She {achieved} her goal.
+avoid|избегать|Try to {avoid} sugar.
+allow|разрешать|My parents {allow} me to stay out late.
+manage|справиться, суметь|I {managed} to finish on time.
+offer|предлагать|They {offered} me a job.
+refuse|отказываться|He {refused} to help.
+suggest|предлагать (идею)|I {suggest} we take a taxi.
+complain|жаловаться|She {complained} about the noise.
+decide|решать|I've {decided} to learn Spanish.
+expect|ожидать|I didn't {expect} so many people.
+explain|объяснять|Can you {explain} this rule?
+prefer|предпочитать|I {prefer} tea to coffee.
+#b1verbs2|B1|⚡ Важные глаголы 2
+remind|напоминать|{Remind} me to call Mum.
+remember|помнить|I can't {remember} his name.
+forget|забывать|Don't {forget} your keys.
+notice|замечать|Did you {notice} her new haircut?
+realise|осознавать|I {realised} I'd lost my wallet.
+seem|казаться|You {seem} tired today.
+pretend|притворяться|He {pretended} to be asleep.
+apologise|извиняться|He {apologised} for being late.
+persuade|убеждать|I {persuaded} him to come.
+look for|искать|I'm {looking for} my keys.
+prepare|готовить(ся)|I need to {prepare} for the meeting.
+support|поддерживать|My friends always {support} me.
+#b1adj|B1|✨ Полезные прилагательные
+available|доступный, свободный|Is this seat {available}?
+similar|похожий|Our tastes are very {similar}.
+familiar|знакомый|His face looks {familiar}.
+necessary|необходимый|Is it {necessary} to book?
+possible|возможный|Is it {possible} to change the date?
+popular|популярный|This song is very {popular}.
+useful|полезный|This app is really {useful}.
+serious|серьёзный|Is it a {serious} problem?
+strange|странный|I heard a {strange} noise.
+dangerous|опасный|Swimming here is {dangerous}.
+comfortable|удобный|These shoes are very {comfortable}.
+annoying|раздражающий|That sound is so {annoying}!
+#b1link|B1|🔗 Связки B1
+although|хотя|{Although} it was cold, we went out.
+however|однако|It's cheap. {However}, it's not very good.
+because of|из-за|We stayed home {because of} the rain.
+unless|если не|I won't go {unless} you come too.
+while|пока, в то время как|I listen to music {while} I work.
+as soon as|как только|Call me {as soon as} you arrive.
+instead of|вместо|Let's walk {instead of} taking a bus.
+in case|на случай если|Take an umbrella {in case} it rains.
+so that|чтобы|I left early {so that} I wouldn't be late.
+anyway|в любом случае|It's late, but let's go {anyway}.
+actually|на самом деле|{Actually}, I've never been there.
+finally|наконец|We {finally} found the hotel.
+#b1rel|B1|🤝 Отношения
+relationship|отношения|They have a good {relationship}.
+get married|пожениться|They {got married} last summer.
+divorce|развод|Their parents got a {divorce}.
+couple|пара|They're a lovely {couple}.
+argue|спорить, ссориться|My parents never {argue}.
+trust|доверять; доверие|I {trust} my best friend completely.
+date|свидание; встречаться|He asked her on a {date}.
+break up|расстаться|They {broke up} after two years.
+get on|ладить|I {get on} well with my sister.
+invite|приглашать|She {invited} me to her party.
+introduce|знакомить|Let me {introduce} you to my friend.
+guest|гость|We have {guests} tonight.
+#b2pers|B2|🧠 Характер B2
+ambitious|амбициозный|She's {ambitious} and wants to run a company.
+stubborn|упрямый|He's too {stubborn} to admit he's wrong.
+outgoing|общительный|She's {outgoing} and makes friends easily.
+easy-going|лёгкий в общении|My dad is very {easy-going}.
+sensitive|чувствительный|Don't joke about it — he's very {sensitive}.
+arrogant|высокомерный|He's talented but quite {arrogant}.
+modest|скромный|She's very {modest} about her success.
+determined|целеустремлённый|She was {determined} to win.
+open-minded|непредвзятый, широких взглядов|Try to be more {open-minded}.
+mature|зрелый|He's very {mature} for his age.
+self-confident|уверенный в себе|Public speaking made her more {self-confident}.
+moody|с перепадами настроения|Teenagers can be {moody}.
+#b2emo|B2|💭 Эмоции B2
+frustrated|раздражённый (от бессилия)|I get {frustrated} when my laptop freezes.
+overwhelmed|перегруженный, подавленный|I felt {overwhelmed} by all the deadlines.
+grateful|благодарный|I'm really {grateful} for your help.
+anxious|тревожный|She's {anxious} about the interview.
+relieved|испытывающий облегчение|I was {relieved} when I passed.
+furious|в ярости|He was {furious} when he saw the bill.
+confused|сбитый с толку|I'm {confused} — can you explain again?
+ashamed|стыдящийся|He was {ashamed} of his behaviour.
+thrilled|в восторге|We were {thrilled} with the results.
+exhausted|измотанный|I'm {exhausted} after the session.
+satisfied|удовлетворённый|Are you {satisfied} with the service?
+regret|сожалеть; сожаление|I {regret} not studying harder.
+#b2biz|B2|🏢 Бизнес и работа
+negotiate|вести переговоры|We need to {negotiate} a better price.
+launch|запускать (продукт)|The company will {launch} a new app.
+profit|прибыль|The firm made a huge {profit}.
+competitor|конкурент|Our main {competitor} lowered its prices.
+customer|клиент, покупатель|The {customer} is always right.
+staff|персонал|All {staff} must attend the meeting.
+promote|повышать; продвигать|She was {promoted} to manager.
+resign|уходить в отставку|He {resigned} after the scandal.
+responsible|ответственный|Who is {responsible} for this project?
+efficient|эффективный|The new system is much more {efficient}.
+target|цель, план|We met our sales {target}.
+meeting|совещание|The {meeting} has been postponed.
+#b2money|B2|💰 Деньги и экономика
+income|доход|Her {income} has doubled.
+budget|бюджет|We're on a tight {budget}.
+debt|долг|He's trying to pay off his {debt}.
+loan|кредит, заём|They took out a {loan} to buy a flat.
+invest|инвестировать|It's smart to {invest} in education.
+tax|налог|Everyone has to pay {tax}.
+inflation|инфляция|{Inflation} makes everything more expensive.
+cost of living|стоимость жизни|The {cost of living} keeps rising.
+wealthy|богатый|He comes from a {wealthy} family.
+poverty|бедность|Millions still live in {poverty}.
+economy|экономика|The {economy} is growing slowly.
+afford to|позволить себе (сделать)|We can't {afford to} lose this client.
+#b2soc|B2|🏛️ Общество
+society|общество|Technology has changed our {society}.
+community|сообщество, местные жители|The local {community} built a new park.
+citizen|гражданин|Every {citizen} has the right to vote.
+government|правительство|The {government} announced new rules.
+law|закон|It's against the {law} to drive without a licence.
+equality|равенство|They fight for gender {equality}.
+issue|проблема, вопрос|Housing is a serious {issue} for young people.
+crime|преступность|{Crime} has fallen in the city.
+generation|поколение|My {generation} grew up with smartphones.
+elderly|пожилой|We should help {elderly} people.
+volunteer|волонтёр|She works as a {volunteer} at an animal shelter.
+benefit|польза; приносить пользу|Exercise has many {benefits}.
+#b2env|B2|🌍 Экология
+climate change|изменение климата|{Climate change} affects everyone.
+global warming|глобальное потепление|{Global warming} is melting the ice.
+renewable energy|возобновляемая энергия|Solar power is a type of {renewable energy}.
+waste|отходы; тратить впустую|We produce too much plastic {waste}.
+reduce|сокращать|We must {reduce} our energy use.
+protect|защищать|We need to {protect} endangered animals.
+endangered|находящийся под угрозой|Tigers are an {endangered} species.
+emissions|выбросы|Cars produce harmful {emissions}.
+sustainable|устойчивый, экологичный|We need more {sustainable} transport.
+destroy|уничтожать|Fires {destroyed} huge areas of forest.
+resources|ресурсы|Water is one of our most precious {resources}.
+consequences|последствия|Pollution has serious {consequences}.
+#b2sci|B2|🔬 Наука и технологии
+research|исследование|{Research} shows that sleep improves memory.
+experiment|эксперимент|They did an {experiment} in the lab.
+discovery|открытие|It was an important medical {discovery}.
+invention|изобретение|The phone is an amazing {invention}.
+artificial intelligence|искусственный интеллект|{Artificial intelligence} is changing many jobs.
+data|данные|The company collects a lot of {data}.
+develop|разрабатывать, развивать|They {developed} a new vaccine.
+breakthrough|прорыв|Scientists made a major {breakthrough}.
+software|программное обеспечение|You need to update the {software}.
+online privacy|конфиденциальность в сети|People worry about their {online privacy}.
+rely on|полагаться на|We {rely on} our phones too much.
+replace|заменять|Robots may {replace} some workers.
+#b2media|B2|📰 СМИ и новости
+headline|заголовок|Did you see today's {headlines}?
+journalist|журналист|The {journalist} interviewed the mayor.
+article|статья|I read an interesting {article} about AI.
+source|источник|Always check your {sources}.
+fake news|фейковые новости|{Fake news} spreads fast online.
+influence|влияние; влиять|Social media has a huge {influence} on teens.
+reliable source|надёжный источник|Is this website a {reliable source}?
+biased|предвзятый|The report was clearly {biased}.
+broadcast|транслировать|The match was {broadcast} live.
+audience|аудитория|The show has a huge {audience}.
+go viral|стать вирусным|His video {went viral} overnight.
+advertising|реклама (сфера)|Companies spend billions on {advertising}.
+#b2opin|B2|🗣️ Мнения и аргументы
+claim|утверждать|Some people {claim} that AI is dangerous.
+justify|оправдывать, обосновывать|How can you {justify} such a high price?
+admit|признавать|I {admit} I was wrong.
+deny|отрицать|He {denied} breaking the window.
+point of view|точка зрения|I understand your {point of view}.
+disagree|не соглашаться|I totally {disagree} with you.
+convince|убедить|You've {convinced} me.
+evidence|доказательства|There's no {evidence} that it works.
+in favour of|за (поддерживать)|I'm {in favour of} free education.
+against|против|Most people are {against} the new law.
+controversial|спорный|It's a very {controversial} topic.
+debate|дебаты; обсуждать|There's a big {debate} about remote work.
+#b2change|B2|📈 Описание изменений
+increase|увеличение; расти|There's been an {increase} in prices.
+decrease|уменьшение; снижаться|Sales {decreased} by 10%.
+rise|рост; подниматься|The {rise} in rent is shocking.
+decline|спад; снижаться|The number of smokers is in {decline}.
+significant|значительный|There was a {significant} improvement.
+gradually|постепенно|My English is {gradually} getting better.
+dramatically|резко, значительно|Prices rose {dramatically}.
+steady|стабильный|We've seen {steady} growth this year.
+trend|тенденция|Remote work is a growing {trend}.
+affect|влиять на|Stress can {affect} your health.
+lead to|приводить к|Lack of sleep can {lead to} problems.
+result in|привести к (результату)|The mistake {resulted in} a big loss.
+#b2abs|B2|💡 Абстрактные существительные
+opportunity|возможность|This job is a great {opportunity}.
+challenge|вызов, сложная задача|Learning Chinese is a real {challenge}.
+advantage|преимущество|Speaking English is a big {advantage}.
+disadvantage|недостаток|The main {disadvantage} is the price.
+responsibility|ответственность|Being a parent is a big {responsibility}.
+attitude|отношение (к чему-то)|She has a positive {attitude} to work.
+behaviour|поведение|His {behaviour} was unacceptable.
+belief|убеждение|It's a common {belief} that money brings happiness.
+purpose|цель, смысл|What's the {purpose} of this meeting?
+lack|нехватка|There's a {lack} of qualified staff.
+pressure|давление|Students are under a lot of {pressure}.
+success|успех|Hard work is the key to {success}.
+#b2adv|B2|🔗 Связки B2
+moreover|более того|The flat is cheap. {Moreover}, it's near the metro.
+therefore|поэтому, следовательно|It was late; {therefore}, we took a taxi.
+despite|несмотря на|{Despite} the rain, we had fun.
+whereas|тогда как|I love cities, {whereas} my sister prefers villages.
+as a result|в результате|He didn't study. {As a result}, he failed.
+on the other hand|с другой стороны|It's fast. {On the other hand}, it's expensive.
+in addition|кроме того|{In addition}, we offer free training.
+nevertheless|тем не менее|It was hard. {Nevertheless}, we finished.
+apart from|кроме, помимо|{Apart from} English, I speak German.
+as long as|при условии что|You can go {as long as} you're back by ten.
+eventually|в конце концов|We {eventually} found a solution.
+otherwise|иначе|Hurry up, {otherwise} we'll be late.
+#b2adj|B2|🌟 Прилагательные B2
+essential|необходимый|Water is {essential} for life.
+obvious|очевидный|The answer is {obvious}.
+reasonable|разумный, приемлемый|The prices are quite {reasonable}.
+impressive|впечатляющий|Your progress is {impressive}.
+challenging|сложный, требующий усилий|The course was {challenging} but fun.
+rewarding|приносящий удовлетворение|Teaching is a very {rewarding} job.
+inevitable|неизбежный|Some mistakes are {inevitable}.
+relevant|относящийся к делу|Is this information {relevant}?
+crucial|решающий|Sleep is {crucial} for your health.
+up-to-date|актуальный, современный|Keep your CV {up-to-date}.
+outdated|устаревший|This software is {outdated}.
+worthwhile|стоящий|It's a {worthwhile} investment.
+#b2verbs|B2|⚡ Глаголы B2
+assume|предполагать|I {assume} you've read the email.
+consider|рассматривать, считать|We're {considering} moving abroad.
+encourage|поощрять, поддерживать|My parents {encourage} me to travel.
+ensure|обеспечивать, гарантировать|Please {ensure} the door is locked.
+estimate|оценивать (примерно)|I {estimate} it'll take two hours.
+identify|определять, выявлять|We need to {identify} the problem.
+involve|включать, вовлекать|The job {involves} a lot of travelling.
+maintain|поддерживать, сохранять|It's hard to {maintain} a healthy diet.
+obtain|получать|You need to {obtain} a visa.
+require|требовать|The job {requires} good English.
+tend to|иметь тенденцию|I {tend to} eat too much at night.
+cope with|справляться с|How do you {cope with} stress?
+#pv1|PV|🔧 Фразовые глаголы 1
+get up|вставать|I {get up} at seven on weekdays.
+give up|бросать, сдаваться|Don't {give up} — you're almost there!
+look after|присматривать, заботиться|Can you {look after} my cat?
+look forward to|ждать с нетерпением|I'm {looking forward to} the holidays.
+find out|выяснить, узнать|I need to {find out} the exam date.
+turn down|отклонить; убавить|She {turned down} the job offer.
+put off|откладывать|Stop {putting off} your homework.
+carry on|продолжать|{Carry on} — you're doing great.
+pick up|забрать; подхватить (язык)|I'll {pick up} the kids from school.
+run out of|закончиться (о запасе)|We've {run out of} milk.
+set up|основать, настроить|He {set up} his own company.
+take up|начать заниматься|I {took up} boxing last year.
+#pv2|PV|🔧 Фразовые глаголы 2
+come up with|придумать|She {came up with} a brilliant idea.
+get over|оправиться, пережить|It took him months to {get over} the breakup.
+go on|продолжаться; происходить|What's {going on} here?
+look up|посмотреть (в словаре)|{Look up} the word in a dictionary.
+make up|придумать; помириться|They argued but soon {made up}.
+point out|указать, отметить|She {pointed out} a mistake in my essay.
+sort out|разобраться, уладить|Don't worry, we'll {sort out} the problem.
+work out|тренироваться; разобраться|I {work out} three times a week.
+fill in|заполнить (форму)|Please {fill in} this form.
+hand in|сдать (работу)|{Hand in} your essays by Friday.
+show up|появиться, прийти|He didn't {show up} to the meeting.
+turn out|оказаться|It {turned out} that she was right.
+#pv3|PV|🔧 Фразовые глаголы 3
+bring up|воспитывать; поднимать (тему)|She was {brought up} by her grandparents.
+call off|отменить|They {called off} the match because of rain.
+catch up with|догнать|Go ahead, I'll {catch up with} you.
+cut down on|сокращать (потребление)|I'm trying to {cut down on} coffee.
+fall out|поссориться|I {fell out} with my roommate.
+get along with|ладить с|Do you {get along with} your neighbours?
+keep up with|не отставать|It's hard to {keep up with} new technology.
+let down|подвести|Please don't {let down} your team.
+put up with|терпеть, мириться|I can't {put up with} this noise any longer.
+stand out|выделяться|Her CV really {stood out}.
+take over|взять на себя, перенять|Who will {take over} when the boss leaves?
+deal with|иметь дело с|I'll {deal with} the problem tomorrow.
+#pv4|PV|🔧 Фразовые глаголы 4
+break down|сломаться|Our car {broke down} on the motorway.
+calm down|успокоиться|{Calm down} — it's not a big deal.
+check in|зарегистрироваться|We {checked in} at the hotel at two.
+figure out|понять, разобраться|I can't {figure out} how this works.
+get by|сводить концы с концами|I {get by} on a student budget.
+go through|пройти через, пережить|She's {going through} a difficult time.
+hang out|тусоваться|We often {hang out} at the mall.
+look into|изучить, разобраться|The police will {look into} the case.
+end up|в итоге оказаться|We {ended up} staying until midnight.
+run into|случайно встретить|I {ran into} my teacher at the supermarket.
+take off|взлететь; снять|The plane {took off} on time.
+throw away|выбросить|Don't {throw away} plastic bottles.
+#col1|COL|🧷 Сочетания с make / do
+make a decision|принять решение|It's time to {make a decision}.
+make a mistake|сделать ошибку|Everyone {makes a mistake} sometimes.
+make an effort|приложить усилие|You need to {make an effort} to improve.
+make progress|делать успехи|You're {making progress} with your English.
+make money|зарабатывать деньги|He {makes money} from his videos.
+make friends|заводить друзей|It's easy to {make friends} at university.
+do homework|делать домашнее задание|I {do homework} in the evening.
+do your best|постараться изо всех сил|Just {do your best}.
+do business|вести дела|We {do business} with China.
+do research|проводить исследование|I need to {do research} for my essay.
+do someone a favour|оказать услугу|Could you {do me a favour}?
+make sense|иметь смысл|That {makes sense} now.
+#col2|COL|🧷 Сочетания с take / have / get
+take a break|сделать перерыв|Let's {take a break} for ten minutes.
+take part in|принимать участие|I {took part in} a debate competition.
+take responsibility|взять ответственность|You must {take responsibility} for your actions.
+take advantage of|воспользоваться|{Take advantage of} the student discount.
+take care of|позаботиться о|I'll {take care of} the tickets.
+have a look|взглянуть|Can I {have a look} at your notes?
+have fun|веселиться|{Have fun} at the party!
+have an argument|поссориться|We {had an argument} about money.
+get ready|подготовиться|{Get ready} — we're leaving in five minutes.
+get rid of|избавиться от|I want to {get rid of} these old clothes.
+get used to|привыкнуть к|I'm {getting used to} living alone.
+get in touch|связаться|I'll {get in touch} next week.
+#col3|COL|🧷 Сочетания с pay / keep / catch / break
+pay attention|обращать внимание|Please {pay attention} to the details.
+pay a visit|навестить|We {paid a visit} to our grandparents.
+keep in touch|поддерживать связь|Let's {keep in touch} after the course.
+keep a promise|сдержать обещание|He always {keeps a promise}.
+keep calm|сохранять спокойствие|Try to {keep calm} during the exam.
+catch a cold|простудиться|I {caught a cold} in the rain.
+catch a train|успеть на поезд|We ran to {catch a train}.
+break a promise|нарушить обещание|Never {break a promise}.
+break the law|нарушить закон|He was fined for {breaking the law}.
+break the ice|растопить лёд (начать общение)|A joke helps to {break the ice}.
+save time|экономить время|The app helps you {save time}.
+waste time|тратить время впустую|Don't {waste time} on social media.
+#col4|COL|🧷 Устойчивые выражения B2
+on purpose|нарочно|He did it {on purpose}.
+by accident|случайно|I deleted the file {by accident}.
+in advance|заранее|Book your tickets {in advance}.
+on time|вовремя|The train arrived {on time}.
+in the long run|в долгосрочной перспективе|It'll pay off {in the long run}.
+as far as I know|насколько я знаю|{As far as I know}, the shop is closed.
+it's up to you|решать тебе|We can go now or later — {it's up to you}.
+no wonder|неудивительно|You didn't sleep — {no wonder} you're tired.
+it's worth it|оно того стоит|The course is hard, but {it's worth it}.
+sooner or later|рано или поздно|{Sooner or later} you'll find a job.
+to some extent|в некоторой степени|I agree with you {to some extent}.
+at first sight|с первого взгляда|It was love {at first sight}.`;
+/* ================== 📚 Слова B1–B2 ================== */
+const VSETS=[];(()=>{let cur=null;VRAW.trim().split('\n').forEach(l=>{if(l.startsWith('#')){const[id,lv,t]=l.slice(1).split('|');cur={id,lv,t,ws:[]};VSETS.push(cur)}else{const[en,ru,ex]=l.split('|');cur.ws.push({en,ru,ex,set:cur.id})}})})();
+const VALL=VSETS.flatMap(s=>s.ws);
+const VGR=[['B1','🟢 B1 — уверенный базовый'],['B2','🔴 B2 — продвинутый'],['PV','🔧 Фразовые глаголы'],['COL','🧷 Сочетания и выражения']];
+const VINT=[1,3,7,14,30];
+const vs=id=>(ST.v=ST.v||{})[id]||null;
+const vdue=s=>{const r=vs(s.id);return r&&r.due&&r.due<=Date.now()};
+const vlearned=()=>VSETS.filter(s=>(vs(s.id)||{}).best>=80).reduce((a,s)=>a+s.ws.length,0);
+function vbadge(s){const r=vs(s.id);if(!r)return['Новый','b-new'];if(vdue(s))return['Повторить','b-learn'];return[r.best+'%',r.best>=80?'b-ok':'b-learn']}
+VIEWS.vocab=()=>{const due=VSETS.filter(vdue);
+ main.innerHTML=topBar('home','<b style="flex:1">📚 Слова B1–B2</b>')+`<div class="card" style="display:flex;gap:14px;align-items:center">${ring(Math.round(vlearned()/VALL.length*100),84)}<div><b>Выучено ${vlearned()} из ${VALL.length}</b><div class="small mut" style="margin-top:4px">Набор засчитан от 80%. Потом он вернётся на повторение через 1, 3, 7, 14 и 30 дней — так слова уходят в долгую память.</div></div></div>
+ ${due.length?`<button class="btn wide big2" data-a="vrev">🔁 Повторить сейчас: ${due.length} ${due.length===1?'набор':'наборов'} · ${Math.min(20,due.reduce((a,s)=>a+s.ws.length,0))} слов</button>`:''}
+ ${VGR.map(g=>`<h3>${g[1]}</h3><div class="wl">${VSETS.filter(s=>s.lv===g[0]).map(s=>{const b=vbadge(s);return`<div class="wi" data-a="vset" data-v="${s.id}"><div><b>${esc(s.t)}</b><span>${s.ws.slice(0,4).map(w=>w.en).join(', ')}…</span></div><span class="badge ${b[1]}">${b[0]}</span></div>`}).join('')}</div>`).join('')}`};
+function vsetView(id){const s=VSETS.find(x=>x.id===id);if(!s)return go('vocab');VIEW='vset';const r=vs(id);
+ main.innerHTML=topBar('vocab',`<b style="flex:1">${esc(s.t)}</b><span class="badge b-new">${s.lv==='PV'?'phrasal':s.lv==='COL'?'collocations':s.lv}</span>`)+`<div class="card">${r?`<div class="small mut">Лучший результат: <b>${r.best}%</b> · пройдено: ${r.runs}${r.due?` · повтор: ${r.due<=Date.now()?'сейчас':new Date(r.due).toLocaleDateString('ru-RU')}`:''}</div>`:'<div class="small mut">Сначала карточки, потом 4 типа заданий вперемешку. Ошибся — слово вернётся в конце.</div>'}
+ <button class="btn wide" data-a="vlearn" data-v="${id}">▶ ${r?'Пройти ещё раз':'Учить'} · ${s.ws.length} слов</button><button class="btn ghost wide" data-a="vquiz" data-v="${id}">⚡ Сразу к проверке</button></div>
+ <div class="wl">${s.ws.map(w=>`<div class="wi" data-say="${esc(w.en)}"><div><b>${esc(w.en)}</b><span>${esc(w.ru)}</span><span class="small" style="display:block;margin-top:2px">${vex(w)}</span></div><span>🔊</span></div>`).join('')}</div>`}
+const vex=w=>esc(w.ex).replace(/\{(.*?)\}/,'<b>$1</b>');
+const vgap=w=>esc(w.ex).replace(/\{(.*?)\}/,'<span class="gap">&nbsp;?&nbsp;</span>');
+const vclean=w=>w.ex.replace(/[{}]/g,'');
+function vcards(s,then){let i=0;const L=shuffle(s.ws);
+ const show=()=>{const w=L[i];main.innerHTML=topBar('vset:'+s.id,prog(i,L.length))+`<div class="card center qcard flipc" id="fc"><div class="hint">Нажми, чтобы увидеть перевод</div><div class="big" style="margin:14px 0">${esc(w.en)}</div><div id="bk" style="display:none"><div style="font-size:19px;color:var(--acc);font-weight:700">${esc(w.ru)}</div><div class="small" style="margin-top:8px" data-say="${esc(vclean(w))}">🔊 ${vex(w)}</div></div></div><div class="row"><button class="btn ghost" id="pv">←</button><button class="btn" id="nx">${i<L.length-1?'Дальше →':'К заданиям →'}</button></div>`;speak(w.en);
+  $('#fc').onclick=e=>{if(e.target.closest('[data-say]'))return;$('#bk').style.display=$('#bk').style.display==='none'?'':'none'};
+  $('#pv').onclick=()=>{if(i){i--;show()}};$('#nx').onclick=()=>{if(i<L.length-1){i++;show()}else then()}};show()}
+function vq(w,kind,pool){const others=n=>shuffle(pool.filter(x=>x!==w&&x.ru!==w.ru)).slice(0,n);
+ if(kind==='enru')return{w,k:'mc',h:'Выбери перевод',q:`<span class="big">${esc(w.en)}</span>`,say:w.en,a:w.ru,o:shuffle([w.ru,...others(3).map(x=>x.ru)])};
+ if(kind==='ruen')return{w,k:'mc',h:'Как сказать по-английски?',q:`<span class="big">${esc(w.ru)}</span>`,a:w.en,o:shuffle([w.en,...others(3).map(x=>x.en)])};
+ if(kind==='gap')return{w,k:'mc',h:'Вставь слово',q:vgap(w),a:w.en,o:shuffle([w.en,...others(3).map(x=>x.en)]),exp:vex(w)};
+ return{w,k:'type',h:'Напиши по-английски',q:`<span class="big">${esc(w.ru)}</span><div class="sub small mut" style="margin-top:6px">начинается на «${esc(w.en[0])}» · ${w.en.length} символов</div>`,a:w.en,exp:vex(w)}}
+const vnorm=s=>String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^a-z' -]/g,'').replace(/\s+/g,' ').trim();
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function vrun(title,words,back,onEnd){const pool=words.length>=6?words:VALL;const K=['enru','ruen','gap','type'];
+ const qs=shuffle(words.flatMap(w=>shuffle(K).slice(0,2).map(k=>vq(w,k,pool.length>=4?pool:VALL))));const n0=qs.length;let i=0,sc=0;const wrong=new Set();
+ const step=()=>{if(i>=qs.length)return onEnd(Math.round(sc/n0*100),[...wrong]);const q=qs[i];
+  main.innerHTML=topBar(back,prog(i,qs.length))+`<div class="card qcard"><div class="hint">${q.retry?'🔁 Ещё раз · ':''}${q.h}</div><div class="qtext">${q.q}</div></div><div id="ans"></div><div id="fb"></div>`;if(q.say)speak(q.say);
+  const ans=$('#ans');
+  const done=(ok,given)=>{if(!q.retry){if(ok)sc++;else{wrong.add(q.w);const r=vq(q.w,q.k==='type'?'type':pick(['enru','ruen','gap']),pool.length>=4?pool:VALL);r.retry=true;qs.push(r)}}
+   ST.vw=ST.vw||{};ST.vw[q.w.en]=Math.max(0,Math.min(5,(ST.vw[q.w.en]||0)+(ok?1:-1)));if(ok)ST.xp+=1;speak(q.w.en);
+   $('#fb').innerHTML=`<div class="fb ${ok?'okb':'badb'}"><b>${ok?pick(['Верно! ✅','Отлично! 🔥','Точно! 🎯']):'Правильно: '+esc(q.a)}</b><div class="small" style="margin-top:4px"><b>${esc(q.w.en)}</b> — ${esc(q.w.ru)}</div>${q.exp&&!ok?`<div class="small" style="margin-top:4px">${q.exp}</div>`:''}</div><button class="btn wide" id="nx">Дальше →</button>`;$('#nx').onclick=()=>{i++;step()};setTimeout(()=>$('#nx')&&$('#nx').focus(),50)};
+  if(q.k==='mc'){ans.innerHTML=q.o.map((o,j)=>`<button class="opt" data-k="${j}">${esc(o)}</button>`).join('');ans.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(ans.dataset.done)return;ans.dataset.done=1;const o=q.o[+b.dataset.k],ok=o===q.a;b.classList.add(ok?'ok':'bad');ans.querySelectorAll('.opt').forEach(x=>{if(q.o[+x.dataset.k]===q.a)x.classList.add('ok')});done(ok,o)})}
+  else{ans.innerHTML=`<form id="tf" class="tform" style="display:flex;gap:8px"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ответ по-английски" style="flex:1;font:600 17px Manrope;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"><button class="btn">OK</button></form><button class="link" id="idk">Не знаю</button>`;const ti=$('#ti');setTimeout(()=>ti.focus(),60);
+   $('#tf').onsubmit=e=>{e.preventDefault();if(ans.dataset.done)return;const v=vnorm(ti.value),a=vnorm(q.a);if(!v)return;const ok=v===a||(a.length>4&&lev(v,a)<=1);ans.dataset.done=1;ti.disabled=true;ti.style.borderColor=ok?'var(--ok)':'var(--bad)';done(ok,ti.value)};
+   $('#idk').onclick=()=>{if(ans.dataset.done)return;ans.dataset.done=1;done(false,'—')}}};step()}
+function vresult(title,p,wrong,again,back){addXP(p/4+5);const g=p>=86?['Отлично! 🔥','ok']:p>=80?['Засчитано 👍','ok']:p>=60?['Почти! Нужно 80%','']:['Повтори ещё раз','bad'];
+ main.innerHTML=`<div class="card center" style="padding:24px">${ring(p,130)}<h2 class="${g[1]}" style="margin-top:12px">${g[0]}</h2><div class="mut">${esc(title)}</div></div>${wrong.length?`<h3>Слова с ошибками</h3>${wrong.map(w=>`<div class="card small" data-say="${esc(w.en)}">🔊 <b>${esc(w.en)}</b> — ${esc(w.ru)}<div class="mut" style="margin-top:4px">${vex(w)}</div></div>`).join('')}`:'<p class="center">Без ошибок! 🎉</p>'}<div class="row"><button class="btn" id="ag">Ещё раз</button><button class="btn ghost" data-a="go" data-v="${back}">Назад</button></div>`;$('#ag').onclick=again;window.scrollTo(0,0)}
+function vsave(s,p){ST.v=ST.v||{};const r=ST.v[s.id]||(ST.v[s.id]={best:0,runs:0,due:0});r.best=Math.max(r.best,p);if(p>=80){r.due=Date.now()+VINT[Math.min(r.runs,VINT.length-1)]*864e5;r.runs++}else if(!r.due)r.due=0;save()}
+function vlearn(id,skipCards){const s=VSETS.find(x=>x.id===id);VIEW='vlearn';const q=()=>vrun(s.t,s.ws,'vset:'+id,(p,w)=>{vsave(s,p);vresult(s.t,p,w,()=>vlearn(id),'vset:'+id)});skipCards?q():vcards(s,q)}
+function vreview(){const due=VSETS.filter(vdue);if(!due.length)return go('vocab');VIEW='vrev';const words=shuffle(due.flatMap(s=>s.ws)).slice(0,20);
+ vrun('Повторение',words,'vocab',(p,w)=>{due.forEach(s=>{const ws=s.ws.filter(x=>words.includes(x));if(!ws.length)return;const bad=ws.filter(x=>w.includes(x)).length;vsave(s,Math.round((ws.length-bad)/ws.length*100))});vresult('Повторение',p,w,()=>vreview(),'vocab')})}
+
 /* ---------- клики ---------- */
-const ACT={go:v=>go(v),unit:v=>go('unit:'+v),act:v=>{const[a,b]=v.split('|');const U=UNITS.find(x=>x.id===a);VIEW='act';ACTF[b](U)}};
+const ACT={vset:v=>vsetView(v),vlearn:v=>vlearn(v),vquiz:v=>vlearn(v,true),vrev:()=>vreview(),go:v=>go(v),unit:v=>go('unit:'+v),act:v=>{const[a,b]=v.split('|');const U=UNITS.find(x=>x.id===a);VIEW='act';ACTF[b](U)}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v)});
 /* ---------- Google + облако (поле speak в том же документе) ---------- */
 let AUTH=null,PROV=null,USER=null,REF=null,UNSUB=null,stimer=null,CLOUD='';
