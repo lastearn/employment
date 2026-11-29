@@ -4340,6 +4340,7 @@ function home(){
     <button class="btn" onclick="go('exam')">🎯 Итоговый экзамен по всему курсу</button>
     ${STORE.exam?`<div style="font-size:13px;margin-top:6px;opacity:.9">Лучший результат экзамена: ${STORE.exam}%</div>`:""}
   </div>
+  ${AUTH&&!USER?`<div class="card" style="border-color:var(--acc);display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b>Войди через Google</b><br><span class="sub">иначе прогресс останется только в этом браузере</span></span><button class="btn" onclick="login()">Войти</button></div>`:""}
   <div class="tools">
     <button class="mode" onclick="go('dict')"><span class="e">📚</span><b>Словарь</b><small>все термины</small></button>
     <button class="mode" onclick="go('mistakes')"><span class="e">🩹</span><b>Ошибки</b><small>${wrongList().length?wrongList().length+" вопр.":"пока нет"}</small></button>
@@ -4604,11 +4605,14 @@ async function adminMode(){
   try{
     const qs=await FS.collection("users").get();
     if(location.hash!=="#admin") return;
-    const rows=qs.docs.map(x=>({id:x.id,d:x.data()})).filter(r=>r.d.histo||r.d.histoSeen).map(r=>({...r,s:statsOf(r.d)})).sort((a,b)=>b.s.last-a.s.last);
+    const all=qs.docs.map(x=>({id:x.id,d:x.data()}));
+    const rows=all.filter(r=>r.d.histo||r.d.histoSeen).map(r=>({...r,s:statsOf(r.d)})).sort((a,b)=>b.s.last-a.s.last);
+    const others=all.filter(r=>!(r.d.histo||r.d.histoSeen)).map(r=>({...r,last:Math.max(r.d.seen||0,r.d.t||0,r.d.pt||0)})).sort((a,b)=>b.last-a.last);
     window.__ADM=rows;
     const now=Date.now(), day=rows.filter(r=>now-r.s.last<864e5).length, week=rows.filter(r=>now-r.s.last<7*864e5).length, ans=rows.reduce((a,r)=>a+r.s.ans,0);
     app.innerHTML=header("🛡️ Админка","")+`
      <div class="adm-stats"><div><b>${rows.length}</b><span>всего</span></div><div><b>${day}</b><span>за сутки</span></div><div><b>${week}</b><span>за неделю</span></div><div><b>${ans}</b><span>ответов</span></div></div>
+     <div class="note" style="margin:6px 0">В базе ${all.length} аккаунтов, из них в гистологии через Google входили ${rows.length}. Те, кто занимается без входа, хранят прогресс только в своём браузере — их сайт не видит.</div>
      <div class="row" style="justify-content:space-between;margin:6px 0 12px"><span class="sub">Видно только тебе. Нажми на человека — подробности.</span><button class="mini" onclick="adminMode()">↻ Обновить</button></div>
      ${rows.map(r=>{ const p=r.d.profile||{}, s=r.s, on=now-s.last<10*6e4; return `
       <button class="card adm-user" onclick="adminUser('${r.id}')">
@@ -4620,7 +4624,9 @@ async function adminMode(){
         <div class="progress-line" style="margin-top:10px"><span>Прогресс гистологии</span><span>${s.total}%</span></div>
         <div class="bar"><i style="width:${s.total}%"></i></div>
         <div class="sub" style="margin-top:8px;text-align:left">📚 тем начато ${s.started}/${TOPICS.length} · ✍️ ответов ${s.ans}${s.acc!=null?` (${s.acc}%)`:""} · 🎯 экзамен ${s.exam?s.exam+"%":"—"} · 🩹 ошибок ${s.wrong} · 👣 заходов ${s.visits}</div>
-      </button>`; }).join("")||'<div class="note">Пока никто не заходил.</div>'}`;
+      </button>`; }).join("")||'<div class="note">В гистологию через Google пока никто не входил.</div>'}
+     ${others.length?`<h3 style="margin:18px 2px 8px">Есть аккаунт, но в гистологию не входили (${others.length})</h3>
+      ${others.map(r=>{ const p=r.d.profile||{}; return `<div class="card" style="padding:12px 14px"><div class="row" style="gap:10px;align-items:center"><div class="ava">${esc((p.name||p.email||"?")[0].toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(p.name||"Без имени")}</b>${r.id===USER.uid?' <span class="tag">это ты</span>':""}<div class="sub ell">${esc(p.email||r.id.slice(0,10)+"…")}</div><div class="sub">${[r.d.state?"🇬🇧 английский":"",r.d.pharm?"💊 фармакология":"",r.d.wishlist?"🎁 вишлист":""].filter(Boolean).join(" · ")||"данных нет"}</div></div><div class="sub" style="white-space:nowrap">${ago(r.last)}</div></div></div>`; }).join("")}`:""}`;
   }catch(e){
     app.innerHTML=header("🛡️ Админка","")+`<div class="card"><b>Нет доступа к списку пользователей</b><div class="sub">${esc(e.code||e.message||e)}</div></div>`;
   }
